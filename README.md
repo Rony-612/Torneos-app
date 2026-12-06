@@ -100,6 +100,13 @@ perfiles de equipo y de jugador, noticias.
   agregarlos a cualquier jornada en un horario libre (incluida la que está en curso).
   Desde "Registrar resultado" también hay un botón para marcar un partido como
   suspendido y mandarlo directo a esta lista.
+- **Fase final (llaves)**: al terminar la fase regular clasifican los 4 mejores de
+  cada grupo y se generan automáticamente los cuartos de final (1° A vs 4° B,
+  3° A vs 2° B, 1° B vs 4° A, 3° B vs 2° A), luego semifinales y final. Cada ronda
+  reutiliza todo lo de una jornada normal: horarios, resultados, publicación,
+  PDF y correos. Si un partido termina empatado, la organización elige quién avanza.
+- **PDF por jornada**: lista de jugadores de cada partido para entregar a los
+  árbitros (No. | Nombre | Licenciatura | NUA | Inscripción | Seguro | Asistencia).
 - Noticias y Avisos (objetos perdidos, también pueden publicarlos los capitanes).
 
 **Portal de capitanes** (mismo lenguaje visual):
@@ -159,7 +166,7 @@ con fecha, destinatarios, asunto y cuerpo completo, para poder revisar
 exactamente qué se hubiera mandado sin necesitar credenciales reales.
 
 Para que empiecen a mandarse de verdad, solo hay que definir estas variables
-de entorno antes de correr el servidor:
+de entorno antes de correr el servidor (no se toca nada de código):
 
 ```bash
 export MAIL_SERVER=smtp.tu-proveedor.com
@@ -174,9 +181,20 @@ Falta además:
 1. **Correos reales de los capitanes.** Los del seed son inventados
    (`capitan1@dcea.ugto.mx`, etc.). Cuando el torneo sea real, cada `Usuario`
    debe tener el correo verdadero del capitán (se puede editar directo en la
-   base de datos, o se puede agregar una pantalla de "editar capitán" si la
-   quieres — hoy no existe, solo se asignan al crear el equipo).
-2. **Un proveedor de correo.**
+   base de datos; por ahora el correo solo se asigna al crear el equipo).
+2. **Un proveedor de correo.** Las opciones más simples:
+   - **Gmail/Google Workspace**: `smtp.gmail.com`, puerto 587. Necesita una
+     "contraseña de aplicación" (no la contraseña normal de la cuenta) — se
+     genera en la configuración de seguridad de la cuenta de Google. Gratis,
+     pero con límite de ~500 correos/día, de sobra para un torneo de este tamaño.
+   - **Outlook/Office365** (si la universidad ya tiene cuentas institucionales):
+     `smtp.office365.com`, puerto 587, mismo esquema de usuario/password.
+   - **Servicio transaccional** (SendGrid, Mailgun, Amazon SES, Resend): más
+     robusto y con mejor entregabilidad si el volumen crece, pero es una cuenta
+     aparte que hay que dar de alta; para un torneo interno probablemente es
+     más de lo que se necesita.
+
+   La ruta más rápida para empezar es Gmail con contraseña de aplicación.
 
 ### Programar los recordatorios (día antes / hora antes)
 
@@ -207,47 +225,28 @@ La lógica de todos los correos (por acción y por tiempo) vive en
 nuevo evento en el futuro es cuestión de escribir la función y llamarla desde
 donde corresponda.
 
-## Sobre el hospedaje (deployment)
+## Despliegue
 
-Preguntaste por alternativas ahora que Railway pide pago después de la prueba.
-Esto es información general, no algo que haya podido probar desde aquí, pero
-te comparto el panorama para que decidas con la mejor información posible:
+La app está preparada para producción con `gunicorn` (ver `wsgi.py`) y soporta
+PostgreSQL además de SQLite (`psycopg2-binary` ya está en `requirements.txt`;
+solo hay que definir `DATABASE_URL`). `init_produccion.py` inicializa la base
+de datos en el servidor.
 
-- **PythonAnywhere** — tiene un plan gratuito pensado justo para apps Flask
-  chicas como esta. Es de los más sencillos de configurar para alguien sin
-  experiencia en servidores, y no pide tarjeta para el plan gratuito. Limitación:
-  el dominio gratuito es tipo `tuusuario.pythonanywhere.com`, y tiene límites de
-  CPU/tráfico generosos para un torneo interno pero no ilimitados.
-- **Render** — plan gratuito para "Web Services", pero el servicio se "duerme"
-  tras un rato sin tráfico y tarda unos segundos en despertar en la siguiente
-  visita; para un sitio de consulta ocasional (resultados, calendario) es
-  aceptable, para algo que se use todo el día quizá se sienta lento a ratos.
-- **Fly.io** — tiene una capa gratuita razonable y permite correr contenedores
-  Docker; requiere un poco más de familiaridad con la línea de comandos que
-  PythonAnywhere.
-- **Un servidor de la propia Universidad de Guanajuato** — vale la pena
-  preguntar en el departamento de TI/sistemas de la UG si tienen un servidor
-  interno o un dominio `.ugto.mx` donde se pueda alojar un proyecto estudiantil;
-  muchas universidades sí tienen esta opción y evita cualquier costo.
-- **Una laptop/mini PC dedicada** — para un torneo interno de un semestre, correr
-  el proyecto en una máquina física conectada a internet (con `wsgi.py` corriendo
-  detrás de algo como `gunicorn` + `nginx`) es una opción totalmente válida y
-  gratuita, solo que la organizadora depende de que esa máquina esté encendida.
+Requisitos del hospedaje para este proyecto:
 
-En cualquiera de estas opciones, dos cosas importan para este proyecto en
-particular: (1) que el hospedaje permita **guardar archivos de forma
-persistente** entre reinicios (la base de datos es un archivo SQLite —
-`torneos.db` — así que si la plataforma borra el disco en cada despliegue, hay
-que migrar a una base de datos administrada aparte, por ejemplo el plan
-gratuito de Neon o Supabase para PostgreSQL), y (2) que permita programar
-tareas periódicas (cron) si quieres que los recordatorios de correo salgan solos.
+1. **Almacenamiento persistente** si se usa SQLite (`torneos.db`). Si la
+   plataforma borra el disco en cada despliegue, usar una base de datos
+   PostgreSQL administrada (por ejemplo Neon o Supabase).
+2. **Tareas programadas (cron)** para que los recordatorios de correo salgan solos.
+
+Opciones compatibles: PythonAnywhere, Render, Fly.io, Railway o un servidor
+propio con `gunicorn` + `nginx`.
 
 ## Qué falta para producción (siguientes pasos)
 
 - Pantalla para editar el correo de un capitán ya creado (hoy solo se asigna
   al momento de crear el equipo).
-- Fases eliminatorias (cuartos/semis/final) — el modelo ya lo soporta vía `Fase`,
-  falta la vista de "bracket".
+- Vista gráfica tipo "bracket" para la fase final.
 - Migrar de SQLite a PostgreSQL para producción (cambiar `DATABASE_URL`),
   sobre todo si el hospedaje elegido no persiste archivos entre despliegues.
 - Subida real de fotos/escudos (hoy son campos de URL), autenticación más robusta.
@@ -255,6 +254,14 @@ tareas periódicas (cron) si quieres que los recordatorios de correo salgan solo
 
 ## Estructura
 
-Ver el archivo de arquitectura discutido en la conversación: modelos en
-`app/models/`, lógica de negocio en `app/services/`, rutas en `app/routes/`
-separadas por audiencia (`public`, `admin`, `capitan`).
+```
+app/
+  models/     -> modelos SQLAlchemy (organización, torneo, equipos, partidos, ...)
+  services/   -> lógica de negocio (calendario, jornadas, llaves, estadísticas,
+                 notificaciones, PDF)
+  routes/     -> blueprints separados por audiencia: public, admin, capitan
+  templates/  -> vistas Jinja2 + Tailwind
+config.py     -> configuración por variables de entorno
+seed.py       -> datos de ejemplo del torneo DCEA
+wsgi.py       -> punto de entrada (desarrollo y gunicorn)
+```
