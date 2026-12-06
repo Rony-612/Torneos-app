@@ -159,7 +159,7 @@ con fecha, destinatarios, asunto y cuerpo completo, para poder revisar
 exactamente qué se hubiera mandado sin necesitar credenciales reales.
 
 Para que empiecen a mandarse de verdad, solo hay que definir estas variables
-de entorno antes de correr el servidor (no se toca nada de código):
+de entorno antes de correr el servidor:
 
 ```bash
 export MAIL_SERVER=smtp.tu-proveedor.com
@@ -176,19 +176,7 @@ Falta además:
    debe tener el correo verdadero del capitán (se puede editar directo en la
    base de datos, o se puede agregar una pantalla de "editar capitán" si la
    quieres — hoy no existe, solo se asignan al crear el equipo).
-2. **Un proveedor de correo.** Las opciones más simples:
-   - **Gmail/Google Workspace**: `smtp.gmail.com`, puerto 587. Necesita una
-     "contraseña de aplicación" (no la contraseña normal de la cuenta) — se
-     genera en la configuración de seguridad de la cuenta de Google. Gratis,
-     pero con límite de ~500 correos/día, de sobra para un torneo de este tamaño.
-   - **Outlook/Office365** (si la universidad ya tiene cuentas institucionales):
-     `smtp.office365.com`, puerto 587, mismo esquema de usuario/password.
-   - **Servicio transaccional** (SendGrid, Mailgun, Amazon SES, Resend): más
-     robusto y con mejor entregabilidad si el volumen crece, pero es una cuenta
-     aparte que hay que dar de alta; para un torneo interno probablemente es
-     más de lo que se necesita.
-
-   La ruta más rápida para empezar es Gmail con contraseña de aplicación.
+2. **Un proveedor de correo.**
 
 ### Programar los recordatorios (día antes / hora antes)
 
